@@ -146,4 +146,4 @@ A few real problems came up while building this, and how they got handled:
 
 ## 📜 License
 
-MIT — see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).
