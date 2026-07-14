@@ -2,7 +2,7 @@
 
 Ask questions about any YouTube video and get answers grounded in what's actually said in it, no more scrubbing through a 40-minute video to find one explanation. Built with LangChain, FAISS, and Groq's LLaMA models.
 
-**🔗 Live demo:** _add your Streamlit Cloud link here after deploying_
+**🔗 Live demo:** _[add your Streamlit Cloud link here after deploying](https://rag-chat-yt.streamlit.app/)_
 
 ---
 
@@ -67,7 +67,7 @@ yt-rag-chat/
 **1. Clone and install dependencies**
 
 ```bash
-git clone https://github.com/<your-username>/yt-rag-chat.git
+git clone https://github.com/HananAIBuilds/yt-rag-chat.git
 cd yt-rag-chat
 python -m venv venv
 source venv/bin/activate      # Windows: venv\Scripts\activate
