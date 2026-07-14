@@ -2,7 +2,7 @@
 
 Ask questions about any YouTube video and get answers grounded in what's actually said in it, no more scrubbing through a 40-minute video to find one explanation. Built with LangChain, FAISS, and Groq's LLaMA models.
 
-**🔗 Live demo:** _(https://rag-chat-yt.streamlit.app/)[add your Streamlit Cloud link here after deploying]_
+**🔗 Live demo:** _https://rag-chat-yt.streamlit.app_
 
 ---
 
