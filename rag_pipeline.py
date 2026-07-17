@@ -1,8 +1,26 @@
 """
 rag_pipeline.py
 -----------------
-Turns a raw transcript into a chain that can answer questions about it:
-chunk -> embed -> store in FAISS -> retrieve -> prompt -> Groq LLM -> parse.
+Builds the retrieval-augmented chain that answers questions about a video
+transcript: chunk -> embed -> store in FAISS -> retrieve -> prompt -> Groq LLM -> parse.
+
+Embedding provider note (read before touching the embedding step):
+This originally called HuggingFace's hosted Inference API for embeddings
+(`HuggingFaceEndpointEmbeddings`). That worked, but the shared free
+inference endpoint intermittently returns 504 (server busy/timeout) errors -
+not constantly, just often enough that a live deployment could hit it at any
+moment, with a real visitor watching it fail. A local script re-running
+after a 504 is a minor annoyance; a deployed app crashing on a visitor
+mid-request is not acceptable.
+
+Embeddings now run locally via `sentence-transformers` instead
+(`HuggingFaceEmbeddings`) - the model downloads once into the app's
+environment and every embedding call after that runs on-device, with no
+external API call and nothing to time out or rate-limit. The trade-off is a
+slightly longer cold start on first load (the model has to download) and a
+small memory footprint (~90MB for all-MiniLM-L6-v2), both fine for this
+project's scale. No HuggingFace token is needed anymore either, since there's
+no API being called.
 
 Retriever note: a similarity-search retriever is used here rather than an
 MMR (max-marginal-relevance / "comprehension") retriever. Both were tried
@@ -16,7 +34,7 @@ so that's what shipped. Worth revisiting for very long/dense videos.
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import PromptTemplate
-from langchain_huggingface import HuggingFaceEndpointEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_groq import ChatGroq
 from langchain_core.runnables import RunnableParallel, RunnablePassthrough, RunnableLambda
 from langchain_core.output_parsers import StrOutputParser
@@ -114,11 +132,10 @@ def build_chunks(full_text: str, chunk_size: int = 1000, chunk_overlap: int = 20
     return splitter.create_documents([full_text])
 
 
-def build_vector_store(chunks, hf_token: str):
-    embeddings = HuggingFaceEndpointEmbeddings(
-        model=EMBEDDING_MODEL,
-        huggingfacehub_api_token=hf_token,
-    )
+def build_vector_store(chunks):
+    """Embeds locally via sentence-transformers - no API call, no token,
+    nothing to time out or rate-limit."""
+    embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
     return FAISS.from_documents(chunks, embeddings)
 
 
