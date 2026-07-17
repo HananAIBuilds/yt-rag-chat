@@ -12,7 +12,7 @@ Ask questions about any YouTube video and get answers grounded in what's actuall
 - **Automatic transcript fetching** with retry logic for temporary rate limits, and a **manual paste fallback** if YouTube blocks the request or the video has no captions
 - **Chat interface** with full conversation history
 - **Language-aware answers**, the model answers in whatever language the *question* is asked in, regardless of what language the transcript itself is in (e.g. an English video, asked about in Roman Urdu, gets answered in Roman Urdu)
-- **Local embeddings** — no external embedding API in the request path, so nothing to rate-limit or time out mid-conversation
+- **Local embeddings**, no external embedding API in the request path, so nothing to rate-limit or time out mid-conversation
 - **Session-level caching**, a video's transcript is only chunked and embedded once; follow-up questions don't rebuild the index
 - **Adjustable retrieval depth**, a sidebar slider controls how many transcript chunks get pulled in as context per question
 
