@@ -39,7 +39,7 @@ flowchart LR
 
 1. **Transcript fetch** — `transcript_fetcher.py` pulls captions directly from YouTube, retrying on transient failures. If captions are disabled or every retry fails, the app asks the user to paste the transcript instead of crashing.
 2. **Chunking** — the transcript is split into ~1000-character windows with 200-character overlap.
-3. **Embedding** — each chunk is converted into a vector **locally**, via `sentence-transformers` — no external API call for this step.
+3. **Embedding** — each chunk is converted into a vector **locally**, via `sentence-transformers`, no external API call for this step.
 4. **Indexing** — vectors go into an in-memory FAISS index.
 5. **Retrieval** — the question is matched against the top-k most relevant chunks.
 6. **Generation** — Groq's `llama-3.1-8b-instant` answers using only those chunks, in the same language the question was asked in.
@@ -83,16 +83,16 @@ cp .streamlit/secrets.toml.example .streamlit/secrets.toml
 ```
 
 You'll need one free-tier key:
-- **Groq API key** — [console.groq.com](https://console.groq.com) (used for the LLM)
+- **Groq API key**, [console.groq.com](https://console.groq.com) (used for the LLM)
 
-No HuggingFace token is required — embeddings run locally on-device via `sentence-transformers`, not through a hosted API.
+No HuggingFace token is required, embeddings run locally on-device via `sentence-transformers`, not through a hosted API.
 
 **3. Run the app**
 
 ```bash
 streamlit run app.py
 ```
-The first run downloads the embedding model (~90MB) — expect a short one-time delay before it's ready.
+The first run downloads the embedding model (~90MB), expect a short one-time delay before it's ready.
 ---
 
 ## ☁️ Deploying to Streamlit Cloud
