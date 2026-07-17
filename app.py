@@ -7,6 +7,9 @@ Streamlit front-end wired to transcript_fetcher.py and rag_pipeline.py.
 Handles automatic transcript fetching with a manual-paste fallback, builds
 the RAG chain once per video (cached in session state), and provides a
 chat-style Q&A interface.
+
+Note: embeddings run locally via sentence-transformers (no API key needed).
+Only a Groq API key is required, for answer generation.
 """
 
 import os
@@ -63,7 +66,7 @@ def reset_video():
     st.session_state.transcript_language = None
 
 
-def process_transcript(full_text: str, video_id: str, k: int, hf_token: str, groq_key: str):
+def process_transcript(full_text: str, video_id: str, k: int, groq_key: str):
     if not full_text or not full_text.strip():
         st.error("The transcript is empty - nothing to process.")
         return
@@ -71,8 +74,8 @@ def process_transcript(full_text: str, video_id: str, k: int, hf_token: str, gro
     with st.spinner("Splitting transcript into chunks..."):
         chunks = build_chunks(full_text)
 
-    with st.spinner(f"Embedding {len(chunks)} chunks and building the vector index..."):
-        vector_store = build_vector_store(chunks, hf_token)
+    with st.spinner(f"Embedding {len(chunks)} chunks locally and building the vector index..."):
+        vector_store = build_vector_store(chunks)
 
     chain = build_chain(vector_store, groq_key, k=k)
 
@@ -96,21 +99,13 @@ with st.sidebar:
     st.caption("Ask questions about any YouTube video, grounded in its own transcript")
 
     groq_key = get_key("GROQ_API_KEY")
-    hf_token = get_key("HF_TOKEN")
 
     if groq_key:
         st.success("Groq API key loaded", icon="✅")
     else:
         st.error("Missing GROQ_API_KEY", icon="⚠️")
-
-    if hf_token:
-        st.success("HuggingFace token loaded", icon="✅")
-    else:
-        st.error("Missing HF_TOKEN", icon="⚠️")
-
-    if not (groq_key and hf_token):
         st.caption(
-            "Add both to `.streamlit/secrets.toml` locally, or under "
+            "Add it to `.streamlit/secrets.toml` locally, or under "
             "**App settings → Secrets** on Streamlit Cloud."
         )
 
@@ -130,7 +125,7 @@ with st.sidebar:
             """
 1. **Transcript fetch** — pulled directly from YouTube's captions, with retries on temporary failures.
 2. **Chunking** — the transcript is split into overlapping windows (~1000 characters).
-3. **Embedding** — each chunk becomes a vector (`all-MiniLM-L6-v2`).
+3. **Embedding** — each chunk becomes a vector, computed **locally** (`all-MiniLM-L6-v2`, no external API call).
 4. **Indexing** — vectors are stored in a FAISS similarity index.
 5. **Retrieval** — your question is matched against the most relevant chunks.
 6. **Generation** — `llama-3.1-8b-instant` (via Groq) answers using only those chunks, in the same language as your question.
@@ -143,6 +138,11 @@ with st.sidebar:
 - **No proxy service.** Requests go directly to YouTube with retry logic. A free proxy
   was tested during development but got rate-limited just as fast as a direct request —
   not worth the added complexity for this scale.
+- **Embeddings run locally**, not through HuggingFace's hosted API. The hosted endpoint was
+  used initially, but it returns intermittent `504` errors under load — fine for a script you
+  re-run yourself, not acceptable for a live app a visitor might hit at the wrong moment.
+  Running the model locally removes that external dependency entirely (at the cost of a
+  slightly longer first load, while the model downloads).
 - **Some videos have no captions.** When that happens, or when YouTube rate-limits the
   request after all retries, you'll be asked to paste the transcript manually instead
   of the app crashing.
@@ -167,7 +167,7 @@ st.markdown(
     "answers are grounded in the transcript, with automatic language matching."
 )
 
-if not (groq_key and hf_token):
+if not groq_key:
     st.stop()
 
 # --------------------------------------------------------------------- #
@@ -194,7 +194,7 @@ if process_clicked and user_input:
             with st.spinner("Fetching transcript from YouTube..."):
                 language, full_text = fetch_transcript(video_id)
             st.session_state.transcript_language = language
-            process_transcript(full_text, video_id, top_k, hf_token, groq_key)
+            process_transcript(full_text, video_id, top_k, groq_key)
         except TranscriptUnavailable as e:
             st.session_state.awaiting_manual_transcript = True
             st.session_state.pending_video_id = video_id
@@ -214,7 +214,7 @@ if st.session_state.awaiting_manual_transcript:
         process_transcript(
             manual_text,
             st.session_state.pending_video_id,
-            top_k, hf_token, groq_key,
+            top_k, groq_key,
         )
         st.rerun()
 
